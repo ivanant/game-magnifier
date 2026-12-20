@@ -3,6 +3,7 @@ package main
 import (
 	_ "embed"
 	"encoding/binary"
+	"fmt"
 	"runtime"
 	"syscall"
 	"unsafe"
@@ -61,7 +62,7 @@ func addTrayIcon() {
 		UCallbackMessage: appWM,
 		HIcon:            icon,
 	}
-	tip := syscall.StringToUTF16("游戏放大镜 (Ctrl+Alt+Z)")
+	tip := syscall.StringToUTF16(fmt.Sprintf("游戏放大镜 v%s (Ctrl+Alt+Z)", appVersion))
 	copy(trayNID.SzTip[:], tip)
 	r, _, _ := procShellNotifyIconW.Call(NIM_ADD, uintptr(unsafe.Pointer(&trayNID)))
 	runtime.KeepAlive(&trayNID)
@@ -165,6 +166,8 @@ func handleCommand(cmd int) {
 	switch cmd {
 	case cmdToggle:
 		toggleMagnifier()
+	case cmdAbout:
+		messageBox("游戏放大镜\n版本：v"+appVersion, appTitle+" v"+appVersion, MB_OK)
 	case cmdExit:
 		quitApp()
 	}
@@ -177,6 +180,7 @@ func showTrayMenu(hwnd uintptr) {
 		flags |= MF_CHECKED
 	}
 	appendMenu(menu, flags, cmdToggle, "放大镜 (Ctrl+Alt+Z)")
+	appendMenu(menu, MF_STRING, cmdAbout, "软件信息 (v"+appVersion+")")
 	appendMenu(menu, MF_STRING, cmdExit, "退出")
 
 	var pt POINT

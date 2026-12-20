@@ -18,6 +18,8 @@ var hInst uintptr
 func main() {
 	runtime.LockOSThread()
 
+	loadConfig()
+
 	setDPIAware()
 
 	mn := utf16(mutexName)
@@ -26,7 +28,7 @@ func main() {
 	if m != 0 {
 		if errno, ok := lastErr.(syscall.Errno); ok && errno == ERROR_ALREADY_EXISTS {
 			procCloseHandle.Call(m)
-			messageBox("游戏放大镜已在运行。", appTitle, MB_OK)
+			messageBox("游戏放大镜 v"+appVersion+" 已在运行。", appTitle, MB_OK)
 			return
 		}
 	}

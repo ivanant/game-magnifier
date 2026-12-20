@@ -123,6 +123,7 @@ const (
 	appWM     = WM_APP + 1
 	cmdToggle = 1
 	cmdExit   = 2
+	cmdAbout  = 3
 )
 
 var hwndTopmost = ^uintptr(0)
