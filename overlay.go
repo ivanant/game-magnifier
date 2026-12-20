@@ -10,6 +10,11 @@ import (
 
 const zoom = 2.0
 
+// 鼠标/触摸拖动时视野中心的平移比例：指针移动 1 像素，视野中心移动
+// cursorPanScale 像素。旧版是 1/zoom (0.5)，从屏幕中心一次拖到边缘只能移动
+// 半个视野；1.0 时一次从中心拖到边缘即可把画面移到角落。
+const cursorPanScale = 1.0
+
 var (
 	overlayWndProcCB = syscall.NewCallback(overlayWndProc)
 	overlayHwnd      uintptr
@@ -163,11 +168,13 @@ func onTick() {
 	if hasLastCursor {
 		dx := float64(pt.X - lastCursor.X)
 		dy := float64(pt.Y - lastCursor.Y)
-		viewCX += dx / zoom
-		viewCY += dy / zoom
+		viewCX += dx * cursorPanScale
+		viewCY += dy * cursorPanScale
+		lastCursor = pt
+	} else {
+		lastCursor = pt
+		hasLastCursor = true
 	}
-	lastCursor = pt
-	hasLastCursor = true
 
 	clampView()
 	renderToDC(overlayDC)
