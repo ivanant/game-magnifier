@@ -15,6 +15,10 @@ const zoom = 2.0
 // 半个视野；1.0 时一次从中心拖到边缘即可把画面移到角落。
 const cursorPanScale = 1.0
 
+// 帧定时器间隔（毫秒）。16ms 对应约 60fps；Windows 默认时钟精度 15.6ms，
+// 实际约 64Hz。放大是 GDI 拉伸，CPU 忙不过来时 WM_TIMER 会自动合并，不会堆积。
+const frameTimerMS = 16
+
 var (
 	overlayWndProcCB = syscall.NewCallback(overlayWndProc)
 	overlayHwnd      uintptr
@@ -241,7 +245,7 @@ func toggleMagnifier() {
 		clampView()
 		procSetWindowPos.Call(overlayHwnd, hwndTopmost, 0, 0, uintptr(screenW), uintptr(screenH), SWP_NOACTIVATE|SWP_SHOWWINDOW)
 		procShowWindow.Call(overlayHwnd, SW_SHOW)
-		procSetTimer.Call(overlayHwnd, timerID, 33, 0)
+		procSetTimer.Call(overlayHwnd, timerID, frameTimerMS, 0)
 		renderToDC(overlayDC)
 	} else {
 		overlayActive = false
