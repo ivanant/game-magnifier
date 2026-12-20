@@ -28,8 +28,6 @@ if "%NEED_SYSO%"=="1" (
 echo [3/3] Building dist\game-magnifier.exe ...
 go build -trimpath -ldflags="-H=windowsgui" -o dist\game-magnifier.exe . || goto :fail
 
-copy /Y config.json dist\config.json >nul
-
 echo.
 echo Build succeeded: %~dp0dist\game-magnifier.exe
 exit /b 0
