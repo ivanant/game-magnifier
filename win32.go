@@ -25,6 +25,7 @@ var (
 	procBeginPaint                    = user32.NewProc("BeginPaint")
 	procEndPaint                      = user32.NewProc("EndPaint")
 	procLoadIconW                     = user32.NewProc("LoadIconW")
+	procCreateIconFromResourceEx      = user32.NewProc("CreateIconFromResourceEx")
 	procRegisterHotKey                = user32.NewProc("RegisterHotKey")
 	procGetCursorPos                  = user32.NewProc("GetCursorPos")
 	procSetTimer                      = user32.NewProc("SetTimer")
@@ -113,6 +114,7 @@ const (
 	HALFTONE = 4
 
 	IDI_APPLICATION = 32512
+	SM_CXSMICON     = 49
 
 	ERROR_ALREADY_EXISTS = 183
 

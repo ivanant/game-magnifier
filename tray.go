@@ -1,6 +1,8 @@
 package main
 
 import (
+	_ "embed"
+	"encoding/binary"
 	"runtime"
 	"syscall"
 	"unsafe"
@@ -11,6 +13,9 @@ var (
 	trayHwnd      uintptr
 	trayNID       NOTIFYICONDATAW
 )
+
+//go:embed icon.ico
+var iconICO []byte
 
 const trayClassName = "GameMagnifierTrayClass"
 
@@ -47,7 +52,7 @@ func createTrayWindow() {
 }
 
 func addTrayIcon() {
-	icon, _, _ := procLoadIconW.Call(0, IDI_APPLICATION)
+	icon := trayIcon()
 	trayNID = NOTIFYICONDATAW{
 		CbSize:           uint32(unsafe.Sizeof(NOTIFYICONDATAW{})),
 		HWnd:             trayHwnd,
@@ -63,6 +68,66 @@ func addTrayIcon() {
 	if r == 0 {
 		fatal("无法创建系统托盘图标")
 	}
+}
+
+// trayIcon builds a small icon from the embedded multi-size icon.ico, choosing
+// the entry closest to the system small-icon size. It falls back to the stock
+// application icon if the embedded data cannot be used.
+func trayIcon() uintptr {
+	if len(iconICO) >= 6 {
+		count := int(binary.LittleEndian.Uint16(iconICO[4:6]))
+		target := int(getSystemMetrics(SM_CXSMICON))
+		if target <= 0 {
+			target = 16
+		}
+		best := -1
+		bestScore := int(^uint(0) >> 1)
+		for i := 0; i < count; i++ {
+			off := 6 + i*16
+			if off+16 > len(iconICO) {
+				break
+			}
+			e := iconICO[off : off+16]
+			w := int(e[0])
+			if w == 0 {
+				w = 256
+			}
+			size := int(binary.LittleEndian.Uint32(e[8:12]))
+			dataOff := int(binary.LittleEndian.Uint32(e[12:16]))
+			if size == 0 || dataOff < 0 || dataOff+size > len(iconICO) {
+				continue
+			}
+			score := w - target
+			if score < 0 {
+				score = -score + 10000 // prefer entries at least as large as target
+			}
+			if score < bestScore {
+				bestScore = score
+				best = i
+			}
+		}
+		if best >= 0 {
+			e := iconICO[6+best*16 : 6+best*16+16]
+			w := int(e[0])
+			if w == 0 {
+				w = 256
+			}
+			h := int(e[1])
+			if h == 0 {
+				h = 256
+			}
+			size := int(binary.LittleEndian.Uint32(e[8:12]))
+			dataOff := int(binary.LittleEndian.Uint32(e[12:16]))
+			ptr := uintptr(unsafe.Pointer(&iconICO[dataOff]))
+			hicon, _, _ := procCreateIconFromResourceEx.Call(ptr, uintptr(size), 1, 0x00030000, uintptr(w), uintptr(h), 0)
+			runtime.KeepAlive(iconICO)
+			if hicon != 0 {
+				return hicon
+			}
+		}
+	}
+	icon, _, _ := procLoadIconW.Call(0, IDI_APPLICATION)
+	return icon
 }
 
 func removeTrayIcon() {
